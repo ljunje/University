@@ -1,0 +1,986 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나의 희망 대학 관리 프로그램</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+            .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+                background: #94a3b8;
+            }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <header class="bg-indigo-900 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-400 text-indigo-950 p-2 rounded-xl shadow-inner font-black text-lg">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight">나의 희망 대학 관리 프로그램</h1>
+                    <p class="text-xs text-indigo-200">고3 수시 성공을 위한 맞춤형 원서 관리</p>
+                </div>
+            </div>
+
+            <!-- 상단 컨트롤 버튼 -->
+            <div class="flex items-center gap-2">
+                <!-- 목록 초기화 버튼 -->
+                <button onclick="resetToDefaultList()" title="추천 및 기본 대학 목록으로 초기화" class="bg-indigo-800 hover:bg-indigo-700 text-indigo-100 font-medium px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border border-indigo-700 transition-all">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span class="hidden sm:inline">추천 대학 목록 불러오기</span>
+                </button>
+
+                <!-- 추천 대학 일괄 추가 버튼 -->
+                <button onclick="appendRecommendedUnis()" title="추천 대학 추가하기" class="bg-emerald-700 hover:bg-emerald-600 text-white font-medium px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border border-emerald-600 transition-all">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span class="hidden sm:inline">추천 대학 추가</span>
+                </button>
+
+                <!-- 카드 / 요약 보기 모드 전환 -->
+                <button onclick="toggleViewMode()" id="viewModeBtn" class="bg-indigo-800 hover:bg-indigo-700 text-indigo-100 font-medium px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border border-indigo-700 transition-all">
+                    <i class="fa-solid fa-list-ul" id="viewModeIcon"></i>
+                    <span id="viewModeText">요약 보기</span>
+                </button>
+
+                <!-- 대학 추가 버튼 -->
+                <button onclick="openModal()" class="bg-amber-400 hover:bg-amber-300 text-indigo-950 font-bold px-4 py-1.5 rounded-xl shadow-sm transition-all duration-200 flex items-center gap-1.5 text-xs active:scale-95">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>대학 추가</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 sm:px-6 flex-grow w-full space-y-6">
+
+        <!-- 수시 현황 & 내 성적 입력 바 -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4">
+
+            <!-- 4년제 수시 6개 제한 & 전형료 안내 -->
+            <div class="flex flex-wrap items-center gap-3 text-sm">
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl px-3.5 py-2 flex items-center gap-2">
+                    <span class="text-indigo-600 font-semibold"><i class="fa-solid fa-ticket"></i> 4년제 지원:</span>
+                    <span id="fourYearCount" class="font-bold text-indigo-950 text-base">0 / 6</span>
+                    <span id="fourYearBadge" class="text-xs px-2 py-0.5 rounded-full bg-indigo-200 text-indigo-800 font-medium">여유</span>
+                </div>
+
+                <div class="bg-emerald-50 border border-emerald-100 rounded-xl px-3.5 py-2 flex items-center gap-2">
+                    <span class="text-emerald-700 font-semibold"><i class="fa-solid fa-coins"></i> 예상 전형료:</span>
+                    <span id="totalFee" class="font-bold text-emerald-950 text-base">0 원</span>
+                </div>
+            </div>
+
+            <!-- 내 평균 성적 입력창 -->
+            <div class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+                <label for="userGradeInput" class="text-xs font-semibold text-slate-600 px-2 flex items-center gap-1 whitespace-nowrap">
+                    <i class="fa-solid fa-user-graduate text-indigo-500"></i> 내 내신/수능 등급:
+                </label>
+                <input type="number" id="userGradeInput" step="0.01" min="1.0" max="9.0" placeholder="예: 2.5" onchange="updateUserGrade(this.value)" class="w-24 px-2.5 py-1 text-sm bg-white border border-slate-300 rounded-lg text-center font-bold text-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+        </section>
+
+
+        <!-- 4년제 대학 섹션 -->
+        <section class="space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-indigo-600"></span>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-800">4년제 대학 <span class="text-xs font-normal text-slate-500">(수시 최대 6회 지원 제한)</span></h2>
+                </div>
+                <span id="fourYearHeaderBadge" class="text-xs bg-slate-100 text-slate-600 font-medium px-2.5 py-1 rounded-lg border border-slate-200">0개 등록됨</span>
+            </div>
+
+            <!-- 4년제 대학 컨테이너 -->
+            <div id="fourYearList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- JS에서 동적 카드 생성 -->
+            </div>
+        </section>
+
+        <!-- 전문대학 섹션 -->
+        <section class="space-y-3 pt-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-emerald-600"></span>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-800">전문대학 <span class="text-xs font-normal text-slate-500">(지원 횟수 제한 없음)</span></h2>
+                </div>
+                <span id="juniorHeaderBadge" class="text-xs bg-slate-100 text-slate-600 font-medium px-2.5 py-1 rounded-lg border border-slate-200">0개 등록됨</span>
+            </div>
+
+            <!-- 전문대 컨테이너 -->
+            <div id="juniorList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- JS에서 동적 카드 생성 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 대학 추가/수정 모달 -->
+    <div id="uniModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in duration-200">
+
+            <div class="bg-indigo-900 text-white px-6 py-4 flex justify-between items-center">
+                <h3 id="modalTitle" class="font-bold text-base sm:text-lg">대학 정보 추가</h3>
+                <button onclick="closeModal()" class="text-indigo-200 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+
+            <form id="uniForm" onsubmit="saveUniversity(event)" class="p-6 overflow-y-auto custom-scrollbar space-y-4 flex-grow text-sm">
+                <input type="hidden" id="uniId">
+
+                <!-- 대학 구분 및 기본 정보 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">대학 구분 *</label>
+                        <select id="uniType" required class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="4년제">4년제 대학</option>
+                            <option value="전문대">전문대학</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">우선순위</label>
+                        <select id="priority" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="1">1순위 (최상위 목표)</option>
+                            <option value="2" selected>2순위 (주요 목표)</option>
+                            <option value="3">3순위 (안정 지원)</option>
+                            <option value="4">4순위 (기타)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">대학명 *</label>
+                        <input type="text" id="name" required placeholder="예: 동국대(WISE)" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">희망 학과 *</label>
+                        <input type="text" id="dept" required placeholder="예: 전자정보통신공학과" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">진행 상태</label>
+                        <select id="status" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="관심">관심</option>
+                            <option value="준비중">준비중</option>
+                            <option value="지원완료">지원완료</option>
+                            <option value="합격">합격 🎉</option>
+                            <option value="불합격">불합격</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">전형 유형</label>
+                        <input type="text" id="admissionType" placeholder="예: 특성화고 특별전형 / 교과" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 성적 및 전형료 -->
+                <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                    <h4 class="font-bold text-slate-700 text-xs text-indigo-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-chart-line"></i> 성적 및 전형료 입력
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">목표 등급컷</label>
+                            <input type="number" step="0.01" id="targetGrade" placeholder="예: 2.2" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">내 전용 환산등급</label>
+                            <input type="number" step="0.01" id="myCustomGrade" placeholder="예: 1.9" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">원서 전형료 (원)</label>
+                            <input type="number" id="fee" placeholder="예: 55000" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 수능 최저학력기준 -->
+                <div class="p-3.5 bg-amber-50/60 border border-amber-200/80 rounded-xl space-y-2">
+                    <h4 class="font-bold text-amber-900 text-xs flex items-center gap-1.5">
+                        <i class="fa-solid fa-bullseye"></i> 수능 최저학력기준
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">충족 상태</label>
+                            <select id="minGradeStatus" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-amber-500">
+                                <option value="최저없음">최저 없음</option>
+                                <option value="충족">충족 ✅</option>
+                                <option value="검토필요">검토 필요 ⚠️</option>
+                                <option value="미충족">미충족 ❌</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">최저 상세 조건</label>
+                            <input type="text" id="minGradeDetail" placeholder="예: 2개 영역 등급 합 7 이내" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 웹사이트 및 입결 링크 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">입학처 웹사이트 URL</label>
+                        <input type="url" id="website" placeholder="https://ipsi.university.ac.kr" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">전년도 입시결과 URL</label>
+                        <input type="url" id="resultsUrl" placeholder="https://..." class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-xs">
+                    </div>
+                </div>
+
+                <!-- 체크리스트 작성 -->
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">서류 및 준비 체크리스트</label>
+                    <div class="flex gap-2 mb-2">
+                        <input type="text" id="newCheckitem" placeholder="예: 포트폴리오 준비, 교사 추천서 요청" class="flex-grow px-3 py-1.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500">
+                        <button type="button" onclick="addModalChecklist()" class="bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-slate-700">추가</button>
+                    </div>
+                    <ul id="modalChecklistList" class="space-y-1 max-h-28 overflow-y-auto custom-scrollbar">
+                        <!-- 동적 항목 -->
+                    </ul>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-200">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 border border-slate-300 text-slate-600 rounded-xl font-medium hover:bg-slate-100">취소</button>
+                    <button type="submit" class="px-5 py-2 bg-indigo-900 text-white rounded-xl font-bold hover:bg-indigo-800 shadow-sm">저장하기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 대학별 비밀 메모장 모달 -->
+    <div id="noteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                <h3 id="noteModalUniName" class="font-bold text-slate-800 text-base">대학 전용 메모</h3>
+                <button onclick="closeNoteModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+            </div>
+            <textarea id="noteContent" rows="6" placeholder="면접 질문, 자소서 관련 메모, 교통편 등 필요한 내용을 자유롭게 기록하세요." class="w-full p-3 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none"></textarea>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeNoteModal()" class="px-3 py-1.5 text-xs text-slate-600 border border-slate-300 rounded-lg">닫기</button>
+                <button onclick="saveNoteModal()" class="px-4 py-1.5 text-xs bg-indigo-900 text-white font-bold rounded-lg hover:bg-indigo-800">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 요청한 희망 대학 기본 데이터 및 추천 대학 데이터 (3번 인제대학교 제외)
+        const sampleData = [
+            {
+                id: '1',
+                uniType: '4년제',
+                name: '단국대학교(죽전)',
+                dept: '소프트웨어학과',
+                priority: '1',
+                status: '관심',
+                admissionType: '학생부교과 / 종합',
+                targetGrade: '2.8',
+                myCustomGrade: '2.5',
+                fee: 60000,
+                minGradeStatus: '검토필요',
+                minGradeDetail: '수능최저학력기준 적용 여부 확인',
+                website: 'https://ipsi.dankook.ac.kr',
+                resultsUrl: '',
+                checklist: [
+                    { text: '죽전캠퍼스 전형요강 확인', done: false },
+                    { text: '전년도 입시결과 분석', done: false }
+                ],
+                notes: '죽전캠퍼스. 수시 6회 지원 중 1개 카드.'
+            },
+            {
+                id: '2',
+                uniType: '4년제',
+                name: '동서대학교',
+                dept: '컴퓨터공학부',
+                priority: '2',
+                status: '관심',
+                admissionType: '학생부교과전형',
+                targetGrade: '3.5',
+                myCustomGrade: '2.5',
+                fee: 50000,
+                minGradeStatus: '최저없음',
+                minGradeDetail: '',
+                website: 'https://ipsi.dongseo.ac.kr',
+                resultsUrl: '',
+                checklist: [
+                    { text: '내신 환산 점수 계산', done: false }
+                ],
+                notes: ''
+            },
+            {
+                id: '4',
+                uniType: '4년제',
+                name: '대구대학교',
+                dept: '자유전공학부',
+                priority: '2',
+                status: '준비중',
+                admissionType: '학생부교과전형',
+                targetGrade: '3.5',
+                myCustomGrade: '2.5',
+                fee: 45000,
+                minGradeStatus: '최저없음',
+                minGradeDetail: '',
+                website: 'https://ipsi.daegu.ac.kr',
+                resultsUrl: '',
+                checklist: [
+                    { text: '자유전공학부 전공 선택 규정 확인', done: false }
+                ],
+                notes: '2학년 진학 시 희망 전공 선택 조건 체크'
+            },
+            {
+                id: '5',
+                uniType: '전문대',
+                name: '배화여자대학교',
+                dept: '컴퓨터공학과',
+                priority: '1',
+                status: '준비중',
+                admissionType: '일반고/특성화고 전형',
+                targetGrade: '3.2',
+                myCustomGrade: '2.5',
+                fee: 40000,
+                minGradeStatus: '최저없음',
+                minGradeDetail: '',
+                website: 'https://ipsi.baewha.ac.kr',
+                resultsUrl: '',
+                checklist: [
+                    { text: '수시 1차 / 2차 일정 구분 및 확인', done: false }
+                ],
+                notes: '전문대학 (수시 지원 횟수 제한 없음)'
+            },
+            {
+                id: '6',
+                uniType: '전문대',
+                name: '연암공과대학교',
+                dept: '스마트소프트웨어학과',
+                priority: '1',
+                status: '준비중',
+                admissionType: '일반고/특성화고 전형',
+                targetGrade: '3.0',
+                myCustomGrade: '2.5',
+                fee: 40000,
+                minGradeStatus: '최저없음',
+                minGradeDetail: '',
+                website: 'https://enter.yc.ac.kr',
+                resultsUrl: '',
+                checklist: [
+                    { text: 'LG 계열사 취업 연계 프로그램 확인', done: false }
+                ],
+                notes: '진주 소재 공학계열 특성화 전문대학'
+            },
+            {
+                id: '7',
+                uniType: '4년제',
+                name: '가천대학교',
+                dept: 'AI·소프트웨어학부',
+                priority: '1',
+                status: '관심',
+                admissionType: '학생부교과(가천바람개비/지역균형)',
+                targetGrade: '2.3',
+                myCustomGrade: '2.5',
+                fee: 60000,
+                minGradeStatus: '검토필요',
+                minGradeDetail: '수능 1개 영역 3등급 이내 등 기준 확인',
+                website: 'https://ipsi.gachon.ac.kr',
+                resultsUrl: '',
+                checklist: [
+                    { text: '가천대 전용 내신 환산점수 계산하기', done: false }
+                ],
+                notes: '수도권 상향/적정 추천 대학 (SW 인프라 우수)'
+            },
+            {
+                id: '8',
+                uniType: '4년제',
+                name: '국민대학교',
+                dept: '소프트웨어전공',
+                priority: '1',
+                status: '관심',
+                admissionType: '학생부종합(국민프론티어)',
+                targetGrade: '2.2',
+                myCustomGrade: '2.5',
+                fee: 65000,
+                minGradeStatus: '최저없음',
+                minGradeDetail: '종합전형 최저 미적용',
+                website: 'https://admission.kookmin.ac.kr',
+                resultsUrl: '',
+                checklist: [
+                    { text: 'SW 관련 활동 생기부 정리', done: false }
+                ],
+                notes: 'SW중심대학 지정교 대표학과'
+            },
+            {
+                id: '9',
+                uniType: '4년제',
+                name: '영남대학교',
+                dept: '컴퓨터학부',
+                priority: '2',
+                status: '관심',
+                admissionType: '학생부교과(일반전형)',
+                targetGrade: '3.0',
+                myCustomGrade: '2.5',
+                fee: 50000,
+                minGradeStatus: '충족',
+                minGradeDetail: '수능최저 기준 완화 확인',
+                website: 'https://enter.yu.ac.kr',
+                resultsUrl: '',
+                checklist: [
+                    { text: '영남대 성적산출기 활용', done: false }
+                ],
+                notes: '지방 대형거점 종합대학 IT계열'
+            },
+            {
+                id: '10',
+                uniType: '전문대',
+                name: '동양미래대학교',
+                dept: '컴퓨터공학부',
+                priority: '1',
+                status: '관심',
+                admissionType: '일반고/특성화고 수시1차',
+                targetGrade: '2.8',
+                myCustomGrade: '2.5',
+                fee: 35000,
+                minGradeStatus: '최저없음',
+                minGradeDetail: '',
+                website: 'https://ipsi.dongyang.ac.kr',
+                resultsUrl: '',
+                checklist: [
+                    { text: '수시 1차 접수일정 체크', done: false }
+                ],
+                notes: '서울 구로 소재 취업률 우수 공학계열 명문 전문대'
+            },
+            {
+                id: '11',
+                uniType: '전문대',
+                name: '인하공업전문대학',
+                dept: '컴퓨터정보과',
+                priority: '1',
+                status: '관심',
+                admissionType: '일반고/특성화고 전형',
+                targetGrade: '2.9',
+                myCustomGrade: '2.5',
+                fee: 40000,
+                minGradeStatus: '최저없음',
+                minGradeDetail: '',
+                website: 'https://cms.itc.ac.kr/site/ipsi',
+                resultsUrl: '',
+                checklist: [
+                    { text: '전년도 합격자 최저 등급 확인', done: false }
+                ],
+                notes: '인천 소재 최고 인지도 대표 전문대학'
+            },
+            {
+                id: '12',
+                uniType: '전문대',
+                name: '영진전문대학교',
+                dept: '컴퓨터정보계열',
+                priority: '2',
+                status: '관심',
+                admissionType: '일반아카데미/특성화 전형',
+                targetGrade: '3.2',
+                myCustomGrade: '2.5',
+                fee: 35000,
+                minGradeStatus: '최저없음',
+                minGradeDetail: '',
+                website: 'https://ipsi.yju.ac.kr',
+                resultsUrl: '',
+                checklist: [
+                    { text: '일본/해외 취업반 및 주문식 교육 과정 확인', done: false }
+                ],
+                notes: '대구 소재 IT 및 주문식 교육 취업 특화'
+            }
+        ];
+
+        // 원클릭으로 추가할 수 있는 보조 추천 대학 리스트
+        const additionalRecommendations = [
+            {
+                id: 'rec_1',
+                uniType: '4년제',
+                name: '명지대학교',
+                dept: '컴퓨터공학과',
+                priority: '2',
+                status: '관심',
+                admissionType: '학생부교과(학교장추천)',
+                targetGrade: '2.6',
+                myCustomGrade: '2.5',
+                fee: 55000,
+                minGradeStatus: '최저없음',
+                minGradeDetail: '',
+                website: 'https://enter.mju.ac.kr',
+                resultsUrl: '',
+                checklist: [{ text: '교과 추천 인원수 제한 확인', done: false }],
+                notes: '수도권 주요 4년제 IT학과'
+            },
+            {
+                id: 'rec_2',
+                uniType: '전문대',
+                name: '명지전문대학교',
+                dept: '소프트웨어콘텐츠과',
+                priority: '2',
+                status: '관심',
+                admissionType: '수시 1차 일반전형',
+                targetGrade: '3.1',
+                myCustomGrade: '2.5',
+                fee: 35000,
+                minGradeStatus: '최저없음',
+                minGradeDetail: '',
+                website: 'https://ipsi.mjc.ac.kr',
+                resultsUrl: '',
+                checklist: [{ text: '우수 2개 학기 내신 반영 여부 확인', done: false }],
+                notes: '서울 서대문구 소재 전문대'
+            }
+        ];
+
+        let universities = [];
+        let userGrade = 2.5;
+        let isCompactView = false;
+        let activeModalChecklist = [];
+        let activeNoteUniId = null;
+
+        function resetToDefaultList() {
+            universities = JSON.parse(JSON.stringify(sampleData));
+            saveUniversities();
+            renderAll();
+        }
+
+        function appendRecommendedUnis() {
+            const existingNames = new Set(universities.map(u => u.name));
+            let addedCount = 0;
+
+            additionalRecommendations.forEach(item => {
+                if (!existingNames.has(item.name)) {
+                    const newItem = JSON.parse(JSON.stringify(item));
+                    newItem.id = 'rec_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+                    universities.push(newItem);
+                    addedCount++;
+                }
+            });
+
+            if (addedCount > 0) {
+                saveUniversities();
+                renderAll();
+            }
+        }
+
+        // 로컬스토리지 로드
+        function initData() {
+            const storedUnis = localStorage.getItem('my_uni_list_v2');
+            if (storedUnis) {
+                try {
+                    // 저장된 목록에서도 3번(인제대학교) 필터링 제거
+                    universities = JSON.parse(storedUnis).filter(u => u.id !== '3' && u.name !== '인제대학교');
+                } catch (e) {
+                    universities = sampleData;
+                }
+            } else {
+                universities = sampleData;
+            }
+            saveUniversities();
+
+            const storedGrade = localStorage.getItem('my_user_grade');
+            if (storedGrade) {
+                userGrade = parseFloat(storedGrade) || 2.5;
+            }
+            document.getElementById('userGradeInput').value = userGrade;
+
+            renderAll();
+        }
+
+        function saveUniversities() {
+            localStorage.setItem('my_uni_list_v2', JSON.stringify(universities));
+        }
+
+        function updateUserGrade(val) {
+            userGrade = parseFloat(val) || 2.5;
+            localStorage.setItem('my_user_grade', userGrade);
+            renderAll();
+        }
+
+        function toggleViewMode() {
+            isCompactView = !isCompactView;
+            document.getElementById('viewModeText').innerText = isCompactView ? '카드 보기' : '요약 보기';
+            document.getElementById('viewModeIcon').className = isCompactView ? 'fa-solid fa-table-cells' : 'fa-solid fa-list-ul';
+            renderAll();
+        }
+
+        function formatCurrency(num) {
+            if (!num || isNaN(num)) return '0원';
+            return Number(num).toLocaleString('ko-KR') + '원';
+        }
+
+        function renderAll() {
+            const fourYearList = document.getElementById('fourYearList');
+            const juniorList = document.getElementById('juniorList');
+
+            fourYearList.innerHTML = '';
+            juniorList.innerHTML = '';
+
+            const fourYearUnis = universities.filter(u => u.uniType === '4년제');
+            const juniorUnis = universities.filter(u => u.uniType === '전문대');
+
+            // 4년제 지원 현황 세기
+            const appliedFourYearCount = fourYearUnis.filter(u => u.status === '지원완료' || u.status === '합격').length;
+            const fourYearCounterEl = document.getElementById('fourYearCount');
+            const fourYearBadgeEl = document.getElementById('fourYearBadge');
+
+            fourYearCounterEl.innerText = `${appliedFourYearCount} / 6`;
+            if (appliedFourYearCount > 6) {
+                fourYearBadgeEl.innerText = '초과!';
+                fourYearBadgeEl.className = 'text-xs px-2 py-0.5 rounded-full bg-rose-200 text-rose-800 font-bold';
+            } else if (appliedFourYearCount === 6) {
+                fourYearBadgeEl.innerText = '완료';
+                fourYearBadgeEl.className = 'text-xs px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-bold';
+            } else {
+                fourYearBadgeEl.innerText = '여유';
+                fourYearBadgeEl.className = 'text-xs px-2 py-0.5 rounded-full bg-indigo-200 text-indigo-800 font-medium';
+            }
+
+            // 총 전형료 계산
+            const totalFeeSum = universities.reduce((sum, u) => sum + (parseInt(u.fee) || 0), 0);
+            document.getElementById('totalFee').innerText = formatCurrency(totalFeeSum);
+
+            document.getElementById('fourYearHeaderBadge').innerText = `${fourYearUnis.length}개 등록됨`;
+            document.getElementById('juniorHeaderBadge').innerText = `${juniorUnis.length}개 등록됨`;
+
+            // 그리드 렌더링
+            if (isCompactView) {
+                fourYearList.className = 'space-y-2';
+                juniorList.className = 'space-y-2';
+                fourYearUnis.forEach(u => fourYearList.appendChild(createCompactRow(u)));
+                juniorUnis.forEach(u => juniorList.appendChild(createCompactRow(u)));
+            } else {
+                fourYearList.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4';
+                juniorList.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4';
+                fourYearUnis.forEach(u => fourYearList.appendChild(createCard(u)));
+                juniorUnis.forEach(u => juniorList.appendChild(createCard(u)));
+            }
+        }
+
+        // 성적 비교 뱃지
+        function getPredictionBadge(targetGradeStr, customGradeStr) {
+            const target = parseFloat(targetGradeStr);
+            if (isNaN(target)) return '';
+
+            const myGrade = parseFloat(customGradeStr) || userGrade;
+            const diff = myGrade - target; // 예: 내등급 2.0 - 목표 2.5 = -0.5 (안정)
+
+            if (diff <= -0.3) {
+                return `<span class="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded text-xs">안정</span>`;
+            } else if (diff <= 0.2) {
+                return `<span class="bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded text-xs">적정</span>`;
+            } else {
+                return `<span class="bg-rose-100 text-rose-800 font-bold px-2 py-0.5 rounded text-xs">상향</span>`;
+            }
+        }
+
+        function createCard(uni) {
+            const card = document.createElement('div');
+            card.className = "bg-white rounded-2xl shadow-sm hover:shadow-md border border-slate-200 transition-all p-4 flex flex-col justify-between gap-3 relative";
+
+            const statusColors = {
+                '관심': 'bg-slate-100 text-slate-700',
+                '준비중': 'bg-amber-100 text-amber-800',
+                '지원완료': 'bg-indigo-100 text-indigo-800',
+                '합격': 'bg-emerald-100 text-emerald-800 font-bold',
+                '불합격': 'bg-rose-100 text-rose-800'
+            };
+
+            const minGradeBadges = {
+                '최저없음': '<span class="text-slate-400">최저없음</span>',
+                '충족': '<span class="text-emerald-600 font-bold">최저충족 ✅</span>',
+                '검토필요': '<span class="text-amber-600 font-bold">검토필요 ⚠️</span>',
+                '미충족': '<span class="text-rose-600 font-bold">미충족 ❌</span>'
+            };
+
+            // 체크리스트 HTML
+            let checklistHTML = '';
+            if (uni.checklist && uni.checklist.length > 0) {
+                checklistHTML = `
+                    <div class="mt-2 pt-2 border-t border-slate-100 text-xs space-y-1">
+                        <div class="font-semibold text-slate-500 mb-1">서류 체크리스트</div>
+                        ${uni.checklist.map((item, idx) => `
+                            <label class="flex items-center gap-1.5 cursor-pointer text-slate-700 hover:text-slate-900">
+                                <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleCheckItem('${uni.id}', ${idx})" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <span class="${item.done ? 'line-through text-slate-400' : ''}">${escapeHTML(item.text)}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            const titleHTML = uni.website
+                ? `<a href="${escapeHTML(uni.website)}" target="_blank" class="text-indigo-900 hover:text-indigo-600 font-bold text-base flex items-center gap-1.5">${escapeHTML(uni.name)} <i class="fa-solid fa-arrow-up-right-from-square text-xs opacity-60"></i></a>`
+                : `<span class="font-bold text-slate-800 text-base">${escapeHTML(uni.name)}</span>`;
+
+            card.innerHTML = `
+                <div>
+                    <!-- 카드 상단 헤더 -->
+                    <div class="flex justify-between items-start gap-2 mb-1.5">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">${uni.priority}순위</span>
+                                ${titleHTML}
+                            </div>
+                            <div class="text-xs font-medium text-slate-600 mt-0.5">${escapeHTML(uni.dept)}</div>
+                        </div>
+                        <span class="text-xs px-2.5 py-1 rounded-lg ${statusColors[uni.status] || 'bg-slate-100'}">${uni.status}</span>
+                    </div>
+
+                    <!-- 전형 및 성적 정보 -->
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs space-y-1 my-2">
+                        <div class="flex justify-between text-slate-600">
+                            <span>전형: <strong class="text-slate-800">${escapeHTML(uni.admissionType || '미지정')}</strong></span>
+                            <span>${getPredictionBadge(uni.targetGrade, uni.myCustomGrade)}</span>
+                        </div>
+                        <div class="flex justify-between text-slate-500 text-[11px]">
+                            <span>목표컷: ${uni.targetGrade || '-'}등급</span>
+                            <span>내 적용등급: <strong class="text-indigo-900">${uni.myCustomGrade || userGrade}등급</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- 수능 최저 & 전형료 -->
+                    <div class="text-xs space-y-1 text-slate-600 px-0.5">
+                        <div class="flex justify-between items-center">
+                            <span>수능최저: ${minGradeBadges[uni.minGradeStatus] || '최저없음'}</span>
+                            <span class="font-semibold text-slate-700">${formatCurrency(uni.fee)}</span>
+                        </div>
+                        ${uni.minGradeDetail ? `<div class="text-[11px] text-amber-800 bg-amber-50 px-2 py-1 rounded-md border border-amber-100">${escapeHTML(uni.minGradeDetail)}</div>` : ''}
+                    </div>
+
+                    ${checklistHTML}
+                </div>
+
+                <!-- 카드 하단 버튼 모음 -->
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-1 text-xs">
+                    <div class="flex items-center gap-1">
+                        ${uni.resultsUrl ? `<a href="${escapeHTML(uni.resultsUrl)}" target="_blank" class="bg-purple-50 text-purple-700 hover:bg-purple-100 px-2 py-1 rounded-lg text-[11px] font-semibold border border-purple-200">입결자료</a>` : ''}
+                        <button onclick="openNoteModal('${uni.id}')" class="text-slate-600 hover:text-indigo-600 px-2 py-1 bg-slate-100 rounded-lg text-[11px] flex items-center gap-1">
+                            <i class="fa-regular fa-note-sticky"></i> 메모
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                        <button onclick="duplicateUni('${uni.id}')" title="복제" class="text-slate-400 hover:text-indigo-600 p-1.5"><i class="fa-regular fa-copy"></i></button>
+                        <button onclick="openModal('${uni.id}')" title="수정" class="text-slate-400 hover:text-indigo-600 p-1.5"><i class="fa-regular fa-pen-to-square"></i></button>
+                        <button onclick="deleteUni('${uni.id}')" title="삭제" class="text-slate-400 hover:text-rose-600 p-1.5"><i class="fa-regular fa-trash-can"></i></button>
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        // 요약 보기 행
+        function createCompactRow(uni) {
+            const row = document.createElement('div');
+            row.className = "bg-white p-3 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs hover:border-indigo-300 transition-all";
+
+            row.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <span class="font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">${uni.priority}순위</span>
+                    <div>
+                        <strong class="text-slate-800 text-sm">${escapeHTML(uni.name)}</strong>
+                        <span class="text-slate-500 ml-1">(${escapeHTML(uni.dept)})</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span class="text-slate-600">${escapeHTML(uni.admissionType || '일반전형')}</span>
+                    <span class="font-semibold">${formatCurrency(uni.fee)}</span>
+                    <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">${uni.status}</span>
+                    <button onclick="openModal('${uni.id}')" class="text-slate-400 hover:text-indigo-600 p-1"><i class="fa-regular fa-pen-to-square"></i></button>
+                </div>
+            `;
+            return row;
+        }
+
+        function toggleCheckItem(uniId, idx) {
+            const uni = universities.find(u => u.id === uniId);
+            if (uni && uni.checklist[idx]) {
+                uni.checklist[idx].done = !uni.checklist[idx].done;
+                saveUniversities();
+                renderAll();
+            }
+        }
+
+        function openModal(id = null) {
+            const modal = document.getElementById('uniModal');
+            const form = document.getElementById('uniForm');
+
+            if (id) {
+                const uni = universities.find(u => u.id === id);
+                if (uni) {
+                    document.getElementById('modalTitle').innerText = '대학 정보 수정';
+                    document.getElementById('uniId').value = uni.id;
+                    document.getElementById('uniType').value = uni.uniType || '4년제';
+                    document.getElementById('priority').value = uni.priority || '2';
+                    document.getElementById('name').value = uni.name || '';
+                    document.getElementById('dept').value = uni.dept || '';
+                    document.getElementById('status').value = uni.status || '관심';
+                    document.getElementById('admissionType').value = uni.admissionType || '';
+                    document.getElementById('targetGrade').value = uni.targetGrade || '';
+                    document.getElementById('myCustomGrade').value = uni.myCustomGrade || '';
+                    document.getElementById('fee').value = uni.fee || '';
+                    document.getElementById('minGradeStatus').value = uni.minGradeStatus || '최저없음';
+                    document.getElementById('minGradeDetail').value = uni.minGradeDetail || '';
+                    document.getElementById('website').value = uni.website || '';
+                    document.getElementById('resultsUrl').value = uni.resultsUrl || '';
+                    activeModalChecklist = uni.checklist ? JSON.parse(JSON.stringify(uni.checklist)) : [];
+                }
+            } else {
+                document.getElementById('modalTitle').innerText = '새 대학 추가';
+                form.reset();
+                document.getElementById('uniId').value = '';
+                activeModalChecklist = [];
+            }
+
+            renderModalChecklist();
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('uniModal').classList.add('hidden');
+        }
+
+        function addModalChecklist() {
+            const input = document.getElementById('newCheckitem');
+            const text = input.value.trim();
+            if (text) {
+                activeModalChecklist.push({ text: text, done: false });
+                input.value = '';
+                renderModalChecklist();
+            }
+        }
+
+        function removeModalChecklist(idx) {
+            activeModalChecklist.splice(idx, 1);
+            renderModalChecklist();
+        }
+
+        function renderModalChecklist() {
+            const list = document.getElementById('modalChecklistList');
+            list.innerHTML = activeModalChecklist.map((item, idx) => `
+                <li class="flex justify-between items-center bg-slate-100 px-3 py-1.5 rounded-lg text-xs">
+                    <span>${escapeHTML(item.text)}</span>
+                    <button type="button" onclick="removeModalChecklist(${idx})" class="text-slate-400 hover:text-rose-600">&times;</button>
+                </li>
+            `).join('');
+        }
+
+        function saveUniversity(e) {
+            e.preventDefault();
+            const id = document.getElementById('uniId').value;
+
+            const uniData = {
+                id: id || Date.now().toString(),
+                uniType: document.getElementById('uniType').value,
+                priority: document.getElementById('priority').value,
+                name: document.getElementById('name').value.trim(),
+                dept: document.getElementById('dept').value.trim(),
+                status: document.getElementById('status').value,
+                admissionType: document.getElementById('admissionType').value.trim(),
+                targetGrade: document.getElementById('targetGrade').value,
+                myCustomGrade: document.getElementById('myCustomGrade').value,
+                fee: parseInt(document.getElementById('fee').value) || 0,
+                minGradeStatus: document.getElementById('minGradeStatus').value,
+                minGradeDetail: document.getElementById('minGradeDetail').value.trim(),
+                website: document.getElementById('website').value.trim(),
+                resultsUrl: document.getElementById('resultsUrl').value.trim(),
+                checklist: activeModalChecklist
+            };
+
+            if (id) {
+                const idx = universities.findIndex(u => u.id === id);
+                if (idx !== -1) universities[idx] = { ...universities[idx], ...uniData };
+            } else {
+                universities.push(uniData);
+            }
+
+            saveUniversities();
+            renderAll();
+            closeModal();
+        }
+
+        function duplicateUni(id) {
+            const uni = universities.find(u => u.id === id);
+            if (uni) {
+                const copied = JSON.parse(JSON.stringify(uni));
+                copied.id = Date.now().toString();
+                copied.name = copied.name + ' (복사)';
+                universities.push(copied);
+                saveUniversities();
+                renderAll();
+            }
+        }
+
+        function deleteUni(id) {
+            if (confirm('이 대학 항목을 삭제하시겠습니까?')) {
+                universities = universities.filter(u => u.id !== id);
+                saveUniversities();
+                renderAll();
+            }
+        }
+
+        // 메모 관련
+        function openNoteModal(id) {
+            activeNoteUniId = id;
+            const uni = universities.find(u => u.id === id);
+            if (uni) {
+                document.getElementById('noteModalUniName').innerText = `${uni.name} - 메모장`;
+                document.getElementById('noteContent').value = uni.notes || '';
+                document.getElementById('noteModal').classList.remove('hidden');
+            }
+        }
+
+        function closeNoteModal() {
+            document.getElementById('noteModal').classList.add('hidden');
+            activeNoteUniId = null;
+        }
+
+        function saveNoteModal() {
+            if (!activeNoteUniId) return;
+            const uni = universities.find(u => u.id === activeNoteUniId);
+            if (uni) {
+                uni.notes = document.getElementById('noteContent').value.trim();
+                saveUniversities();
+                renderAll();
+            }
+            closeNoteModal();
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g,
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+
+        // 시작 시 초기화
+        window.onload = initData;
+    </script>
+</body>
+</html>
